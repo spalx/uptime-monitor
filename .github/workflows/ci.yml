@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # No company, product or host names: every project's checks are per machine, in untracked config/projects/.
+      - name: Nothing deployment-specific
+        run: |
+          if git grep -nIiE '\b(syc|hoam|q[-_ ]?mobile|simtoisrael)\b|ENG-[0-9]+' -- . ':!.github/workflows/ci.yml'; then
+            echo "Remove the names above: this repository must stay deployment-neutral" >&2
+            exit 1
+          fi
+
+      - name: Scripts parse
+        run: bash -n scripts/*.sh
+
+      - name: Compose file
+        run: |
+          cp .env.example .env
+          docker compose config -q

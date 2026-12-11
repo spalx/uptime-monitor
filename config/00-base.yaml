@@ -1,0 +1,24 @@
+storage:
+  type: sqlite
+  path: /data/gatus.db
+
+ui:
+  title: Uptime
+  header: Uptime
+
+security:
+  basic:
+    username: "${STATUS_USERNAME}"
+    password-bcrypt-base64: "${STATUS_PASSWORD_BCRYPT_BASE64}"
+
+# Alert emails go out over SMTP, with STARTTLS on port 587, through one SMTP credential of the mail provider.
+alerting:
+  email:
+    from: "${ALERT_EMAIL_FROM}"
+    username: "${SMTP_USERNAME}"
+    password: "${SMTP_PASSWORD}"
+    host: "${SMTP_HOST}"
+    port: ${SMTP_PORT}
+    to: "${ALERT_EMAIL_TO}"
+    default-alert:
+      send-on-resolved: true

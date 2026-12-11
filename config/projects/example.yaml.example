@@ -1,0 +1,41 @@
+# One file per project: copy to config/projects/<project>.yaml on the server (untracked). Gatus merges every YAML file
+# under config/ with 00-base.yaml. Keep shared values as anchors inside the lists, never as new top-level keys, since
+# top-level keys merge across files.
+endpoints:
+  - name: website
+    group: example
+    url: "https://www.example.com"
+    interval: 1m
+    client: &client
+      timeout: 5s
+    conditions:
+      - "[STATUS] == 200"
+      - "[RESPONSE_TIME] < 5000"
+      - "[CERTIFICATE_EXPIRATION] > 336h"
+    alerts: &alerts
+      - type: email
+        failure-threshold: 3
+        success-threshold: 2
+
+  - name: api
+    group: example
+    url: "https://api.example.com/health"
+    interval: 1m
+    client: *client
+    conditions:
+      - "[STATUS] == 200"
+      - "[RESPONSE_TIME] < 5000"
+      - "[CERTIFICATE_EXPIRATION] > 336h"
+    alerts: *alerts
+
+# The project's Alertmanager sends its always-firing Watchdog here every minute; no heartbeat for 5 minutes alerts.
+external-endpoints:
+  - name: prometheus-heartbeat
+    group: example
+    token: "${EXAMPLE_HEARTBEAT_TOKEN}"
+    heartbeat:
+      interval: 5m
+    alerts:
+      - type: email
+        failure-threshold: 1
+        success-threshold: 1

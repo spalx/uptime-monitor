@@ -1,8 +1,8 @@
 # uptime-monitor
 
 Watches projects from outside their own servers. [Gatus](https://github.com/TwiN/gatus) checks each project's public
-sites every minute and expects a heartbeat from its Alertmanager, and emails when either stops. Cloudflare serves it
-over HTTPS ("Flexible" mode), and reaches nginx on this server over HTTP.
+sites every minute and expects a heartbeat from its Alertmanager, and emails when either stops. nginx on this server
+serves the status page over HTTPS, with a Let's Encrypt certificate that the `certbot` service renews.
 
 ## What it watches
 
@@ -22,29 +22,25 @@ minutes without one.
      top-level key.
    - The heartbeat token is `${<PROJECT>_HEARTBEAT_TOKEN}`.
 2. **Token:** add `<PROJECT>_HEARTBEAT_TOKEN` with a real value (`openssl rand -hex 32`) to the server's `.env`.
-3. **Subdomain, if it has its own:** create a proxied DNS record in Cloudflare pointing to this server.
-4. **Restart:** `docker compose up -d --force-recreate gatus`.
-5. **Heartbeat:** set the project's Alertmanager to send its `Watchdog` heartbeat to
-   `https://<subdomain>/api/v1/endpoints/<group>_prometheus-heartbeat/external?success=true` with the token as a
+3. **Restart:** `docker compose up -d --force-recreate gatus`.
+4. **Heartbeat:** set the project's Alertmanager to send its `Watchdog` heartbeat to
+   `https://<STATUS_HOST>/api/v1/endpoints/<group>_prometheus-heartbeat/external?success=true` with the token as a
    bearer token.
 
 ## Deploying
 
-The server needs Docker, and nothing listening on port 80.
+The server needs Docker, and nothing listening on ports 80 and 443.
 
-1. **Firewall:** run `sudo scripts/cloudflare-ufw.sh`, which allows SSH, and port 80 from Cloudflare only.
-   - nginx uses the host network, so `ufw` applies to it. A published Docker port would skip `ufw`.
-   - Rerun the script when Cloudflare changes its ranges.
-2. **Files:** clone the repository to `/opt/uptime-monitor`, create `.env` from `.env.example`, and add each
+1. **DNS:** create an `A` record for the status page's host name, pointing to this server.
+2. **Firewall:** run `sudo scripts/firewall.sh`, which allows SSH, HTTP and HTTPS only. nginx uses the host network, so
+   `ufw` applies to it. A published Docker port would skip `ufw`.
+3. **Files:** clone the repository to `/opt/uptime-monitor`, create `.env` from `.env.example`, and add each
    project's file to `config/projects/`.
-3. **Start:** run `docker compose up -d --build`.
-4. **Cloudflare:** keep the record proxied. nginx redirects any request that reached Cloudflare over plain HTTP.
-5. **Check:**
+4. **Certificate:** run `scripts/issue-certificate.sh` once, before the first start.
+5. **Start:** run `docker compose up -d --build`.
+6. **Check:**
    - the status page asks for the login;
    - a push with the right token gets `200`, and a wrong one `401`.
-
-If Cloudflare's Bot Fight Mode is on for the zone, add a WAF skip rule for `/api/v1/endpoints/*/external`, so
-heartbeats aren't challenged.
 
 ## Rotating a heartbeat token
 
@@ -55,7 +51,5 @@ Expect one missed-heartbeat email if the two restarts are more than 5 minutes ap
 
 ## What isn't covered
 
-- **The Cloudflare-to-server leg is plain HTTP**, so heartbeat tokens cross it unencrypted. Setting "Full
-  (strict)" for these subdomains only, with a Configuration Rule and an Origin Certificate, would close that gap.
 - **Nothing watches this server.** Gatus emails on every change of state, so days without a single email are the
   only sign it's down.

@@ -14,6 +14,10 @@ A site is down after 3 failed checks in a row, and up again after 2 that succeed
 than `200`, a response slower than 5 seconds, or a certificate with 14 days or less left. A heartbeat alerts after 5
 minutes without one.
 
+Each public front end also has a `dev server` check every 5 minutes. It requests the path where a development server
+would serve Vite's client script, and fails, after 2 checks in a row, when the answer is that script or a page that
+loads it: a development server lets anyone who reaches it read files and run commands.
+
 ## Adding a project
 
 1. **Config file:** copy `config/projects/example.yaml.example` to `config/projects/<project>.yaml` and set its

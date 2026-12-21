@@ -28,6 +28,24 @@ endpoints:
       - "[CERTIFICATE_EXPIRATION] > 336h"
     alerts: *alerts
 
+  # A development server lets anyone who reaches it read files and run commands. This fails when the path serves Vite's
+  # client script, or a page that loads it; a built site answers it with a 404 or its own page. Add one per front end:
+  # /@vite/client for a Vite app, /_nuxt/@vite/client for Nuxt, <admin path>/@vite/client for Strapi.
+  - name: website dev server
+    group: example
+    url: "https://www.example.com/@vite/client"
+    interval: 5m
+    client:
+      timeout: 10s
+    conditions:
+      - "[BODY] != pat(*vite-error-overlay*)"
+      - '[BODY] != pat(*<script type="module" src="*@vite/client"*)'
+    alerts:
+      - type: email
+        description: "a development server answers here"
+        failure-threshold: 2
+        success-threshold: 1
+
 # The project's Alertmanager sends its always-firing Watchdog here every minute; no heartbeat for 5 minutes alerts.
 external-endpoints:
   - name: prometheus-heartbeat

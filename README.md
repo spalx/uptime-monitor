@@ -41,8 +41,11 @@ The server needs Docker, and nothing listening on ports 80 and 443.
 3. **Files:** clone the repository to `/opt/uptime-monitor`, create `.env` from `.env.example`, and add each
    project's file to `config/projects/`.
 4. **Certificate:** run `scripts/issue-certificate.sh` once, before the first start.
-5. **Start:** run `docker compose up -d --build`.
-6. **Check:**
+5. **Request logs (optional):** nginx logs one JSON line per request, without query strings. To send them to a log
+   collector on this host, copy `compose.override.yml.example` to `compose.override.yml`: nginx then logs through
+   Docker's `fluentd` driver to `127.0.0.1:24224`, asynchronously, so a stopped collector never blocks it.
+6. **Start:** run `docker compose up -d --build`.
+7. **Check:**
    - the status page asks for the login;
    - a push with the right token gets `200`, and a wrong one `401`.
 

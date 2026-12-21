@@ -1,0 +1,14 @@
+# Copy to compose.override.yml (never tracked), which Docker Compose merges by itself: nginx then sends its output to a
+# log collector on this host instead of Docker's local files. Asynchronous: a stopped collector never blocks nginx, and
+# docker logs keeps working from Docker's own copy. The label marks it as an access log.
+services:
+  nginx:
+    labels:
+      logs.access-log: "true"
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: 127.0.0.1:24224
+        fluentd-async: "true"
+        tag: reverse-proxy
+        labels: logs.access-log

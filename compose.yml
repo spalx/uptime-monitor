@@ -30,6 +30,8 @@ services:
     entrypoint: ["sh", "-c", "while :; do sleep 12h; nginx -s reload; done & exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
     volumes:
       - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      # Loads before default.conf, so its log format is defined where the server blocks select it.
+      - ./nginx/log-format.conf:/etc/nginx/conf.d/00-log-format.conf:ro
       - letsencrypt:/etc/letsencrypt:ro
       - acme-challenge:/var/www/acme:ro
     depends_on:
